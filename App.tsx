@@ -1,26 +1,13 @@
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Header } from './components/Header';
 import { ImageUploader } from './components/ImageUploader';
 import { OptionSelector } from './components/OptionSelector';
 import { GeneratedImage } from './components/GeneratedImage';
-import { ApiKeySelector } from './components/ApiKeySelector';
 import type { AspectRatio, ImageQuality, Mode, Background, ImageFile, HoldingPose } from './types';
 import { ASPECT_RATIO_OPTIONS, QUALITY_OPTIONS, BACKGROUND_OPTIONS, MODE_OPTIONS, HOLDING_POSE_OPTIONS } from './constants';
 import { generatePrompt } from './services/promptService';
 import { generateImageFromApi } from './services/geminiService';
-
-// Fix: Define the AIStudio interface to resolve the TypeScript type conflict for window.aistudio.
-interface AIStudio {
-  hasSelectedApiKey: () => Promise<boolean>;
-  openSelectKey: () => Promise<void>;
-}
-
-declare global {
-  interface Window {
-    aistudio: AIStudio;
-  }
-}
 
 const App: React.FC = () => {
   const [mode, setMode] = useState<Mode>('virtualTryOn');
@@ -34,31 +21,6 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [outputImage, setOutputImage] = useState<string | null>(null);
-
-  const [isKeyReady, setIsKeyReady] = useState(false);
-  const [isCheckingKey, setIsCheckingKey] = useState(true);
-
-  useEffect(() => {
-    const checkKey = async () => {
-      setIsCheckingKey(true);
-      try {
-        if (window.aistudio) {
-          const hasKey = await window.aistudio.hasSelectedApiKey();
-          setIsKeyReady(hasKey);
-        } else {
-          // Fallback for local development or if script fails to load
-          setIsKeyReady(!!process.env.API_KEY);
-        }
-      } catch (e) {
-        console.error("Error checking for API key:", e);
-        setIsKeyReady(false);
-      } finally {
-        setIsCheckingKey(false);
-      }
-    };
-    checkKey();
-  }, []);
-
 
   const handleGeneration = async () => {
     const modelImage = images.find(img => img.type === 'model');
@@ -96,33 +58,11 @@ const App: React.FC = () => {
 
     } catch (e: any) {
       console.error(e);
-      // Special check for API key errors to re-trigger the selection dialog
-      if (e.message === 'API_KEY_ERROR') {
-        setError("Your API Key seems to be invalid. Please select a valid one to continue.");
-        setIsKeyReady(false);
-      } else {
-        setError(e.message || 'An unknown error occurred.');
-      }
+      setError(e.message || 'An unknown error occurred.');
     } finally {
       setIsLoading(false);
     }
   };
-
-  if (isCheckingKey) {
-    return (
-        <div className="flex items-center justify-center min-h-screen">
-            <h2 className="text-2xl font-bold text-purple-400 animate-pulse">Checking API Key...</h2>
-        </div>
-    );
-  }
-
-  if (!isKeyReady) {
-      return <ApiKeySelector onKeySelected={() => {
-          setIsKeyReady(true);
-          setError(null); 
-      }} />;
-  }
-
 
   return (
     <div className="min-h-screen bg-gray-900 text-gray-200 font-sans">
@@ -183,7 +123,6 @@ const App: React.FC = () => {
               error={error} 
               outputImage={outputImage}
               setOutputImage={setOutputImage} 
-              setIsKeyReady={setIsKeyReady}
             />
           </div>
         </div>

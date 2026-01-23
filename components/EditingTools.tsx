@@ -5,7 +5,6 @@ import { editImageFromApi } from '../services/geminiService';
 interface EditingToolsProps {
   initialImage: string;
   onImageUpdate: (image: string | null) => void;
-  setIsKeyReady: (isReady: boolean) => void;
 }
 
 // Reusable slider component
@@ -34,7 +33,7 @@ const FilterSlider: React.FC<{
 );
 
 
-export const EditingTools: React.FC<EditingToolsProps> = ({ initialImage, onImageUpdate, setIsKeyReady }) => {
+export const EditingTools: React.FC<EditingToolsProps> = ({ initialImage, onImageUpdate }) => {
   const [currentImage, setCurrentImage] = useState(initialImage);
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
@@ -60,12 +59,7 @@ export const EditingTools: React.FC<EditingToolsProps> = ({ initialImage, onImag
       setCurrentImage(editedImage);
       onImageUpdate(editedImage);
     } catch (e: any) {
-      if (e.message === 'API_KEY_ERROR') {
-        setError("Your API Key is invalid. Please select a new one.");
-        setIsKeyReady(false);
-      } else {
-        setError(e.message || 'Failed to apply edit.');
-      }
+      setError(e.message || 'Failed to apply edit.');
     } finally {
       setIsEditing(false);
     }
