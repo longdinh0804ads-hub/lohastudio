@@ -13,7 +13,7 @@ const loadingMessages = [
     "Warming up the AI artists...",
     "Mixing digital paints...",
     "Rendering pixels into a masterpiece...",
-    "This can take a minute, great art needs patience!",
+    "High-quality generation can take up to a minute. Great art needs patience!",
     "Finalizing the details...",
 ];
 
