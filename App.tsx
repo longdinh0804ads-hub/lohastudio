@@ -8,8 +8,23 @@ import { ApiKeySelector } from './components/ApiKeySelector';
 import type { AspectRatio, ImageQuality, Mode, Background, ImageFile, HoldingPose } from './types';
 import { ASPECT_RATIO_OPTIONS, QUALITY_OPTIONS, BACKGROUND_OPTIONS, MODE_OPTIONS, HOLDING_POSE_OPTIONS } from './constants';
 import { generatePrompt } from './services/promptService';
-import { generateImageFromApi } from './services/geminiService';
+async function generateImageFromServer(payload: any) {
+  const response = await fetch('/api/generate-image', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
 
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(errorText);
+  }
+
+  const data = await response.json();
+  return data.image; // base64 string
+}
 const App: React.FC = () => {
   const [apiKeySelected, setApiKeySelected] = useState(false);
   const [mode, setMode] = useState<Mode>('virtualTryOn');
@@ -58,15 +73,13 @@ const App: React.FC = () => {
         background: background,
         holdingPose: holdingPose,
       });
-      
-      const generatedImage = await generateImageFromApi(
-        fullPrompt, 
-        modelImage, 
-        productImages, 
-        quality, 
-        aspectRatio
-      );
-      
+      const generatedImage = await generateImageFromServer({
+  prompt: fullPrompt,
+  modelImage,
+  productImages,
+  quality,
+  aspectRatio,
+});
       setOutputImage(generatedImage);
 
     } catch (e: any) {
