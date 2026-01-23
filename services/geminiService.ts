@@ -24,7 +24,7 @@ export const generateImageFromApi = async (
       throw new Error("API_KEY environment variable not set.");
   }
 
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
   const parts: Part[] = [{ text: prompt }];
 
