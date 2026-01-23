@@ -7,6 +7,7 @@ interface GeneratedImageProps {
   error: string | null;
   outputImage: string | null;
   setOutputImage: (image: string | null) => void;
+  setIsKeyReady: (isReady: boolean) => void;
 }
 
 const loadingMessages = [
@@ -17,7 +18,7 @@ const loadingMessages = [
     "Finalizing the details...",
 ];
 
-export const GeneratedImage: React.FC<GeneratedImageProps> = ({ isLoading, error, outputImage, setOutputImage }) => {
+export const GeneratedImage: React.FC<GeneratedImageProps> = ({ isLoading, error, outputImage, setOutputImage, setIsKeyReady }) => {
   const [messageIndex, setMessageIndex] = React.useState(0);
 
   React.useEffect(() => {
@@ -56,7 +57,7 @@ export const GeneratedImage: React.FC<GeneratedImageProps> = ({ isLoading, error
 
   if (outputImage) {
     return (
-      <EditingTools initialImage={outputImage} onImageUpdate={setOutputImage} />
+      <EditingTools initialImage={outputImage} onImageUpdate={setOutputImage} setIsKeyReady={setIsKeyReady} />
     );
   }
 

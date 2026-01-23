@@ -5,6 +5,7 @@ import { editImageFromApi } from '../services/geminiService';
 interface EditingToolsProps {
   initialImage: string;
   onImageUpdate: (image: string | null) => void;
+  setIsKeyReady: (isReady: boolean) => void;
 }
 
 // Reusable slider component
@@ -33,7 +34,7 @@ const FilterSlider: React.FC<{
 );
 
 
-export const EditingTools: React.FC<EditingToolsProps> = ({ initialImage, onImageUpdate }) => {
+export const EditingTools: React.FC<EditingToolsProps> = ({ initialImage, onImageUpdate, setIsKeyReady }) => {
   const [currentImage, setCurrentImage] = useState(initialImage);
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
@@ -59,7 +60,12 @@ export const EditingTools: React.FC<EditingToolsProps> = ({ initialImage, onImag
       setCurrentImage(editedImage);
       onImageUpdate(editedImage);
     } catch (e: any) {
-      setError(e.message || 'Failed to apply edit.');
+      if (e.message === 'API_KEY_ERROR') {
+        setError("Your API Key is invalid. Please select a new one.");
+        setIsKeyReady(false);
+      } else {
+        setError(e.message || 'Failed to apply edit.');
+      }
     } finally {
       setIsEditing(false);
     }
@@ -120,7 +126,7 @@ export const EditingTools: React.FC<EditingToolsProps> = ({ initialImage, onImag
         )}
       </div>
 
-      {error && <p className="text-red-400 text-sm">{error}</p>}
+      {error && <p className="text-red-400 text-sm text-center">{error}</p>}
       
       <div className="w-full bg-gray-700/50 p-4 rounded-lg space-y-3">
         <FilterSlider label="Độ sáng" id="brightness" min={50} max={150} value={brightness} onChange={setBrightness} unit="%" />
