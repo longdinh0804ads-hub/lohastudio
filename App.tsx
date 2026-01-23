@@ -4,29 +4,12 @@ import { Header } from './components/Header';
 import { ImageUploader } from './components/ImageUploader';
 import { OptionSelector } from './components/OptionSelector';
 import { GeneratedImage } from './components/GeneratedImage';
-import { ApiKeySelector } from './components/ApiKeySelector';
 import type { AspectRatio, ImageQuality, Mode, Background, ImageFile, HoldingPose } from './types';
 import { ASPECT_RATIO_OPTIONS, QUALITY_OPTIONS, BACKGROUND_OPTIONS, MODE_OPTIONS, HOLDING_POSE_OPTIONS } from './constants';
 import { generatePrompt } from './services/promptService';
-async function generateImageFromServer(payload: any) {
-  const response = await fetch('/api/generate-image', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
+import { generateImageFromApi } from './services/geminiService';
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText);
-  }
-
-  const data = await response.json();
-  return data.image; // base64 string
-}
 const App: React.FC = () => {
-  const [apiKeySelected, setApiKeySelected] = useState(false);
   const [mode, setMode] = useState<Mode>('virtualTryOn');
   const [images, setImages] = useState<ImageFile[]>([]);
   const [prompt, setPrompt] = useState('');
@@ -38,17 +21,6 @@ const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [outputImage, setOutputImage] = useState<string | null>(null);
-
-  const checkApiKey = useCallback(async () => {
-    if (window.aistudio) {
-      const hasKey = await window.aistudio.hasSelectedApiKey();
-      setApiKeySelected(hasKey);
-    }
-  }, []);
-
-  useEffect(() => {
-    checkApiKey();
-  }, [checkApiKey]);
 
   const handleGeneration = async () => {
     const modelImage = images.find(img => img.type === 'model');
@@ -73,39 +45,24 @@ const App: React.FC = () => {
         background: background,
         holdingPose: holdingPose,
       });
-      const generatedImage = await generateImageFromServer({
-  prompt: fullPrompt,
-  modelImage,
-  productImages,
-  quality,
-  aspectRatio,
-});
+      
+      const generatedImage = await generateImageFromApi(
+        fullPrompt, 
+        modelImage, 
+        productImages, 
+        quality, 
+        aspectRatio
+      );
+      
       setOutputImage(generatedImage);
 
     } catch (e: any) {
       console.error(e);
-      let errorMessage = e.message || 'An unknown error occurred.';
-      if (errorMessage.includes('Requested entity was not found')) {
-        errorMessage = "API Key error. Please re-select your API key and try again.";
-        setApiKeySelected(false);
-      }
-      setError(errorMessage);
+      setError(e.message || 'An unknown error occurred.');
     } finally {
       setIsLoading(false);
     }
   };
-
-  const handleApiKeySelect = async () => {
-    if (window.aistudio) {
-      await window.aistudio.openSelectKey();
-      // Optimistically assume key selection is successful
-      setApiKeySelected(true);
-    }
-  };
-
-  if (!apiKeySelected) {
-    return <ApiKeySelector onSelectKey={handleApiKeySelect} />;
-  }
 
   return (
     <div className="min-h-screen bg-gray-900 text-gray-200 font-sans">
@@ -147,7 +104,7 @@ const App: React.FC = () => {
             >
               {isLoading ? (
                 <>
-                  <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
