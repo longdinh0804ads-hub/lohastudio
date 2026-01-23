@@ -2,33 +2,40 @@
 import type { ImageFile, ImageQuality, AspectRatio } from '../types';
 
 async function handleApiResponse(response: Response, defaultErrorMessage: string): Promise<any> {
-  // Nếu yêu cầu không thành công, chúng ta cần phân tích lỗi.
-  if (!response.ok) {
-    let errorText = `${defaultErrorMessage} (Status: ${response.status})`;
+  // Nếu phản hồi thành công (status 200-299)
+  if (response.ok) {
     try {
-      // Server có thể đã gửi một đối tượng JSON với key 'error'.
-      const errorData = await response.json();
-      errorText = errorData.error || errorText;
-    } catch (jsonError) {
-      // Nếu phân tích JSON thất bại, phản hồi không phải là JSON.
-      // Điều này thường xảy ra với các lỗi từ cơ sở hạ tầng (như trang lỗi 413 của Vercel).
-      const rawResponse = await response.text();
-      if (response.status === 413 || rawResponse.toLowerCase().includes('request entity too large')) {
-        errorText = 'Lỗi: Hình ảnh tải lên quá lớn. Vui lòng sử dụng các tệp nhỏ hơn (tổng dung lượng nên dưới 4.5MB).';
-      } else {
-        // Đối với các lỗi khác, hiển thị một đoạn của phản hồi.
-        errorText = `Đã xảy ra lỗi máy chủ không mong muốn: ${rawResponse.substring(0, 150)}`;
-      }
+      // Nó phải là JSON hợp lệ từ API của chúng ta.
+      return await response.json();
+    } catch (e) {
+      // Trường hợp này hiếm nhưng có thể xảy ra nếu server gửi status 200 OK với JSON không hợp lệ.
+      throw new Error("Không thể phân tích phản hồi thành công từ máy chủ. Vui lòng thử lại.");
     }
-    throw new Error(errorText);
   }
 
-  // Nếu phản hồi OK, nó phải là JSON hợp lệ từ API của chúng ta.
+  // Nếu yêu cầu không thành công, body có thể là JSON hoặc văn bản/HTML thuần túy.
+  // Chúng ta đọc body dưới dạng văn bản MỘT LẦN để tránh lỗi "body stream already read".
+  const rawResponse = await response.text();
+  let errorText = `${defaultErrorMessage} (Status: ${response.status})`;
+
   try {
-     return await response.json();
-  } catch(e) {
-      throw new Error("Không thể phân tích phản hồi thành công từ máy chủ. Vui lòng thử lại.");
+    // Cố gắng phân tích văn bản dưới dạng JSON.
+    const errorData = JSON.parse(rawResponse);
+    // Nếu thành công, sử dụng thông báo lỗi cụ thể từ server.
+    errorText = errorData.error || errorText;
+  } catch (jsonError) {
+    // Nếu phân tích JSON thất bại, phản hồi không phải là JSON.
+    // Điều này xảy ra với các lỗi từ cơ sở hạ tầng (như trang báo lỗi 413 hoặc timeout của Vercel).
+    if (response.status === 413 || rawResponse.toLowerCase().includes('request entity too large')) {
+      errorText = 'Lỗi: Hình ảnh tải lên quá lớn. Vui lòng sử dụng các tệp nhỏ hơn (tổng dung lượng nên dưới 4.5MB).';
+    } else {
+      // Đối với các lỗi không phải JSON khác, hiển thị một đoạn của phản hồi.
+      // Điều này sẽ hiển thị chính xác các lỗi như thông báo timeout của Vercel.
+      errorText = `Đã xảy ra lỗi máy chủ không mong muốn: ${rawResponse.substring(0, 200)}`;
+    }
   }
+  
+  throw new Error(errorText);
 }
 
 
